@@ -1,14 +1,3 @@
-import langchain_core
-import langchain_community
-import langchain_google_genai
-import langchain_groq
-
-print("=== LANGCHAIN VERSIONS ===")
-print("langchain-core:", langchain_core.__version__)
-print("langchain-community:", langchain_community.__version__)
-print("langchain-google-genai:", langchain_google_genai.__version__)
-print("langchain-groq:", langchain_groq.__version__)
-print("==========================")
 import os
 import time
 from contextlib import asynccontextmanager
