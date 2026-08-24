@@ -147,7 +147,7 @@ async function deleteDataset(tableName, e) {
 
     setTimeout(async () => {
         if (!confirm(`Remove dataset "${tableName}"?`)) return;
-        
+
         try {
             const res = await fetch(`${API_BASE}/api/datasets/${encodeURIComponent(tableName)}`, { method: 'DELETE' });
             if (!res.ok) {
@@ -156,8 +156,8 @@ async function deleteDataset(tableName, e) {
             }
             showToast(`Dataset "${tableName}" removed.`);
             await loadDatasets();
-        } catch (err) { 
-            showToast(`Failed to remove dataset: ${err.message}`, true); 
+        } catch (err) {
+            showToast(`Failed to remove dataset: ${err.message}`, true);
         }
     }, 10);
 }
@@ -191,11 +191,44 @@ async function uploadFile(file) {
         }
 
         const data = await res.json();
+
         uploadProgress.classList.add('hidden');
         showToast(`✓ "${data.original_filename}" uploaded!`);
         await loadDatasets();
 
         welcomeEl.classList.add('hidden');
+
+        // Show upload result in the main chat area
+        const fileName = data.original_filename || file.name;
+        const tableName = data.table_name || '';
+        const rowCount = data.row_count ?? 0;
+        const columns = data.columns || [];
+
+        const uploadMessage = document.createElement('div');
+        uploadMessage.className = 'message assistant';
+
+        uploadMessage.innerHTML = `
+    <div class="message-content">
+        <div class="message-bubble">
+            <div class="agent-answer">
+                <strong>✓ File uploaded successfully</strong><br><br>
+                <strong>File:</strong> ${esc(fileName)}<br>
+                ${tableName ? `<strong>Dataset:</strong> ${esc(tableName)}<br>` : ''}
+                <strong>Rows:</strong> ${rowCount}<br>
+                ${columns.length
+                ? `<strong>Columns:</strong> ${columns.map(esc).join(', ')}`
+                : ''
+            }
+            </div>
+        </div>
+        <div class="message-meta">
+            <span>${timestamp()}</span>
+        </div>
+    </div>
+`;
+
+        messagesEl.appendChild(uploadMessage);
+        scrollBottom();
 
     } catch (err) {
         uploadProgress.classList.add('hidden');
@@ -415,7 +448,7 @@ function addAssistantResponse(data) {
 
     if (data.status === 'success') {
         html += `<div class="result-section">`;
-        
+
         // Parallel Results Breakdown
         if (data.results && data.results.length > 1) {
             html += `<div class="parallel-summary">
@@ -424,7 +457,7 @@ function addAssistantResponse(data) {
                 <div class="parallel-meta">Processed ${data.parallel_count || data.results.length} tasks in ${data.workflow_elapsed || data.elapsed}s</div>
             </div>
             <div class="parallel-agent-results">`;
-            
+
             data.results.forEach(r => {
                 const isErr = r.status === 'error';
                 const res = r.result || {};
@@ -435,8 +468,8 @@ function addAssistantResponse(data) {
                         <span class="agent-time">${r.elapsed}s</span>
                     </div>
                     <div class="agent-result-body">
-                        ${isErr ? `<div class="error-text">${esc(res.message)}</div>` : 
-                          res.answer ? formatAnswer(res.answer) : 'Data retrieved successfully.'}
+                        ${isErr ? `<div class="error-text">${esc(res.message)}</div>` :
+                        res.answer ? formatAnswer(res.answer) : 'Data retrieved successfully.'}
                     </div>
                 </div>`;
             });
