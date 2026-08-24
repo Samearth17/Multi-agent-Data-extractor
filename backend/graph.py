@@ -250,9 +250,11 @@ def run_graph_agent(question: str) -> dict:
             }
 
         except Exception as e:
+            import traceback
             err = str(e)
             last_error = err
-            print(f"Provider {provider} failed: {err[:200]}")
+            print(f"Provider {provider} failed: {err}")
+            traceback.print_exc()
             continue
 
     elapsed = round(time.time() - start, 2)
