@@ -236,6 +236,7 @@ async def health_endpoint():
 class AgentQueryRequest(BaseModel):
     question: str
     agent_id: str = "data_extractor"
+    focus_tables: Optional[List[str]] = None
 
 @app.get("/api/agents")
 async def list_agents():
@@ -273,7 +274,11 @@ async def agent_query_endpoint(req: AgentQueryRequest):
     question = req.question.strip()
     if not question:
         raise HTTPException(400, "Question cannot be empty")
-    return run_agent_query(req.agent_id, question)
+    return run_agent_query(
+    req.agent_id,
+    question,
+    focus_tables=req.focus_tables
+)
 
 @app.post("/api/workflow")
 async def workflow_endpoint(question: str = Body(..., embed=True)):

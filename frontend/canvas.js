@@ -192,7 +192,7 @@ async function handleNodeUpload(agentId, file) {
         let targetId = agentId;
         const recommended = data.recommended_agents || [];
         const currentMeta = agents.find(a => a.id === agentId) || {};
-        
+
         let specialist = null;
         if ((currentMeta.type === 'orchestrator' || currentMeta.type === 'manager') && recommended.length > 0) {
             // Find the most specific recommended agent
@@ -213,7 +213,7 @@ async function handleNodeUpload(agentId, file) {
             table_name: data.table_name,
             row_count: data.row_count || 0,
         });
-        
+
         lastUploadedTable = data.table_name;
         lastUploadedAgent = targetId;
 
@@ -228,7 +228,7 @@ async function handleNodeUpload(agentId, file) {
             // Animate from agentId down to targetId
             setNodeState(agentId, 'idle'); // clear the upload processing state
             await animateWorkflowStart(targetId);
-            
+
             // Turn them green
             let currentId = targetId;
             while (currentId) {
@@ -239,7 +239,7 @@ async function handleNodeUpload(agentId, file) {
         } else {
             setNodeState(agentId, 'activated');
         }
-        
+
         setNavStatus('ready', 'Ready');
         showToast(`✓ ${file.name} → ${specialist ? specialist.name : agent.name} (${data.row_count} rows)`);
 
@@ -565,7 +565,11 @@ async function sendPanelMessage() {
         const res = await fetch(`${API}/api/agent/query`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question, agent_id: panelAgentId }),
+            body: JSON.stringify({
+                question,
+                agent_id: panelAgentId,
+                focus_tables: lastUploadedTable ? [lastUploadedTable] : null
+            }),
         });
         const data = await res.json();
         loadingEl.remove();
@@ -625,7 +629,7 @@ function setupWorkflowControls() {
             runWorkflow();
         }
     });
-    
+
     const clearAllBtn = document.getElementById('clearAllBtn');
     if (clearAllBtn) {
         clearAllBtn.addEventListener('click', clearAllData);
@@ -636,17 +640,17 @@ async function clearAllData() {
     if (!confirm('Are you sure you want to clear ALL uploaded files and data? This cannot be undone.')) {
         return;
     }
-    
+
     setNavStatus('loading', 'Clearing all data...');
     try {
         const res = await fetch(`${API}/api/datasets/clear-all`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Failed to clear data');
-        
+
         // Reset local state
         nodeFiles = {};
         panelMessages = {};
         document.querySelectorAll('.node-files-list').forEach(el => el.innerHTML = '');
-        
+
         showToast('All data cleared successfully');
         setNavStatus('ready', 'Ready');
     } catch (err) {
@@ -670,10 +674,10 @@ async function runWorkflow() {
 
     try {
         const payload = { question };
-        
+
         // Check total file count across all agents
         const allFiles = Object.values(nodeFiles).flat();
-        
+
         if (allFiles.length > 1) {
             // MULTI-FILE MODE: Run the whole workflow automatically
             // By sending nulls, the backend auto-detects every relevant agent type (PDF, Excel, etc.)
@@ -731,7 +735,7 @@ async function runWorkflow() {
                 for (const r of data.results) {
                     const agentId = r.agent_id;
                     if (!panelMessages[agentId]) panelMessages[agentId] = [];
-                    
+
                     const subResult = r.result || {};
                     panelMessages[agentId].push(
                         { role: 'user', content: question },
@@ -790,7 +794,7 @@ async function animateWorkflowStart(focusAgentId) {
         const id = activeIds[i];
         setNodeState(id, 'processing');
         if (i > 0) {
-            const wire = document.getElementById(`wire-${activeIds[i-1]}-${id}`);
+            const wire = document.getElementById(`wire-${activeIds[i - 1]}-${id}`);
             if (wire) wire.classList.add('active');
         }
         await sleep(200);
