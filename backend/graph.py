@@ -19,11 +19,11 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 def get_available_providers() -> list[tuple[str, str]]:
     providers = []
     if os.getenv("GOOGLE_API_KEY"):
-        providers.append(("google", "gemini-2.0-flash"))
-        providers.append(("google", "gemini-1.5-flash"))
+        providers.append(("google", "gemini-3.6-flash"))
+        providers.append(("google", "gemini-3.5-flash"))
     if os.getenv("GROQ_API_KEY"):
-        providers.append(("groq", "llama-3.3-70b-versatile"))
-        providers.append(("groq", "llama-3.1-70b-versatile"))
+        providers.append(("groq", "openai/gpt-oss-120b"))
+        providers.append(("groq", "qwen/qwen3.6-27b"))
     if os.getenv("NVIDIA_API_KEY"):
         providers.append(("nvidia", "meta/llama-3.3-70b-instruct"))
         providers.append(("nvidia", "deepseek-ai/deepseek-v3"))
