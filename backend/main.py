@@ -21,6 +21,10 @@ from backend.agents import (
     run_parallel_analysis, categorize_file_type, get_agents_for_file, 
     get_categorization_info, run_parallel_workflow
 )
+from backend.agentic_enhancements import (
+    run_enhanced_agent_query, get_agent_memory, global_metrics,
+    decompose_complex_query, track_agent_query
+)
 
 ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
 FRONTEND_DIR = os.path.abspath(
@@ -65,12 +69,64 @@ class SetKeyRequest(BaseModel):
     provider: str
     api_key: str
 
+class EnhancedQueryRequest(BaseModel):
+    question: str
+    session_id: Optional[str] = "default"
+    use_react: bool = True
+    include_thought_chain: bool = False
+    agent_id: Optional[str] = "data_extractor"
+
 @app.post("/api/query")
 async def query_endpoint(question: str = Body(..., embed=True)):
     question = question.strip()
     if not question:
         raise HTTPException(400, "Question cannot be empty")
-    return run_parallel_analysis(question)
+    result = run_parallel_analysis(question)
+    # Track metrics for enhanced monitoring
+    track_agent_query(result)
+    return result
+
+
+@app.post("/api/query/enhanced")
+async def enhanced_query_endpoint(request: EnhancedQueryRequest):
+    """
+    Enhanced query endpoint with agentic features:
+    - ReAct pattern (Reason-Act-Observe)
+    - Memory/context from previous queries
+    - Confidence scoring
+    - Thought chain visualization
+    - Query decomposition for complex questions
+    """
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(400, "Question cannot be empty")
+    
+    try:
+        result = run_enhanced_agent_query(
+            agent_id=request.agent_id,
+            question=question,
+            session_id=request.session_id,
+            use_react=request.use_react,
+            include_thought_chain=request.include_thought_chain
+        )
+        # Track metrics
+        track_agent_query(result)
+        return result
+    except Exception as e:
+        raise HTTPException(500, f"Enhanced query failed: {str(e)}")
+
+
+@app.get("/api/metrics")
+async def metrics_endpoint():
+    """Get aggregated agent performance metrics"""
+    return global_metrics.get_summary()
+
+
+@app.get("/api/memory/{session_id}")
+async def memory_endpoint(session_id: str):
+    """Get conversation memory for a session"""
+    memory = get_agent_memory(session_id)
+    return memory.to_dict()
 
 
 @app.post("/api/upload")

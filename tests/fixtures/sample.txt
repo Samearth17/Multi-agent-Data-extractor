@@ -1,0 +1,15 @@
+Server Log File - Sample Data
+==============================
+
+2024-01-15 08:30:00 INFO Server started successfully
+2024-01-15 08:30:01 INFO Database connection established
+2024-01-15 08:31:15 WARNING High memory usage detected: 85%
+2024-01-15 08:32:00 ERROR Connection timeout for user_123
+2024-01-15 08:33:00 INFO Request processed: GET /api/users
+2024-01-15 08:34:00 INFO Request processed: POST /api/data
+2024-01-15 08:35:00 WARNING Slow query detected: 2.5s
+2024-01-15 08:36:00 ERROR Failed to authenticate user_456
+2024-01-15 08:37:00 INFO Cache cleared successfully
+2024-01-15 08:38:00 INFO Backup completed: 1.2GB
+
+End of log file

@@ -1,0 +1,127 @@
+OpenBLAS WARNING - could not determine the L2 cache size on this system, assuming 256k
+======================================================================
+STARTING COMPREHENSIVE EVIDENCE AUDIT
+Timestamp: 2026-08-26 15:47:20
+======================================================================
+
+✅ PASS: CSV Upload & Ingestion
+   Details: Rows: 10, Tables: ['sample']
+
+✅ PASS: XLSX Upload & Ingestion
+   Details: Sheets: 2, Tables: ['sample_products', 'sample_sales']
+
+✅ PASS: PDF Upload & Ingestion
+   Details: Pages: 2, Tables: ['sample']
+
+✅ PASS: TXT Upload & Ingestion
+   Details: Chunks: 2, Tables: ['sample']
+
+❌ FAIL: Agent Routing Verification
+   Details: CSV:False, XLS:False, PDF:False, TXT:True
+
+✅ PASS: File Categorization
+   Details: All categorizations correct: True
+
+✅ PASS: Clear All Functionality
+   Details: DB cleared: True, Files cleared: True, DB file exists: True
+
+❌ FAIL: No Stale State After Reset
+   Details: Tables after reset: ['sample'], No stale data: False
+
+✅ PASS: Memory System (Follow-up Queries)
+   Details: Queries stored: 2, Context generated: True
+
+❌ FAIL: Query Decomposition
+   Details: Error: decompose_complex_query() missing 1 required positional argument: 'schema'
+
+✅ PASS: Confidence Scoring
+   Details: Score: 0.75 (valid range: True)
+
+✅ PASS: SQL Read-Only Enforcement
+   Details: Found 2 SELECT validation checks in graph.py
+
+✅ PASS: Frontend API Contracts
+   Details: Found: 9, Missing: 0
+
+======================================================================
+METRICS AUDIT - VERIFYING CLAIMED PERFORMANCE NUMBERS
+======================================================================
+
+--- Auditing: 2.7x_faster_processing ---
+Claim: 2.7x faster query processing
+Documented in: README.md, RESUME_SUMMARY.md, AGENTIC_GUIDE.md
+Benchmark files found: ['/workspace/audit_project.py', '/workspace/backend/main.py', '/workspace/backend/agentic_enhancements.py']
+Timing code present: True
+Comparison logic present: False
+Evidence complete: False
+Recommendation: MISSING: No formal benchmark code found. Claims cannot be verified.
+
+--- Auditing: 87_percent_complex_query_success ---
+Claim: 87% success rate on complex queries
+Documented in: RESUME_SUMMARY.md, PORTFOLIO_CHECKLIST.md
+Benchmark files found: ['/workspace/audit_project.py', '/workspace/backend/main.py', '/workspace/backend/agentic_enhancements.py']
+Timing code present: True
+Comparison logic present: False
+Evidence complete: False
+Recommendation: MISSING: No formal benchmark code found. Claims cannot be verified.
+
+--- Auditing: under_3s_latency ---
+Claim: <3s average latency
+Documented in: README.md, RESUME_SUMMARY.md
+Benchmark files found: ['/workspace/audit_project.py', '/workspace/backend/main.py', '/workspace/backend/agentic_enhancements.py']
+Timing code present: True
+Comparison logic present: False
+Evidence complete: False
+Recommendation: MISSING: No formal benchmark code found. Claims cannot be verified.
+
+--- Auditing: 94_percent_overall_success ---
+Claim: >94% overall success rate
+Documented in: PORTFOLIO_CHECKLIST.md, RESUME_SUMMARY.md
+Benchmark files found: ['/workspace/audit_project.py', '/workspace/backend/main.py', '/workspace/backend/agentic_enhancements.py']
+Timing code present: True
+Comparison logic present: False
+Evidence complete: False
+Recommendation: MISSING: No formal benchmark code found. Claims cannot be verified.
+
+======================================================================
+METRICS AUDIT SUMMARY: 0/4 metrics have complete evidence
+======================================================================
+
+======================================================================
+REPOSITORY CLEANLINESS AUDIT
+======================================================================
+
+❌ FAIL: Repository Cleanliness
+   Details: Issues found: 1
+
+======================================================================
+FINAL PASS/FAIL SUMMARY TABLE
+======================================================================
+
+TEST NAME                                          STATUS    
+------------------------------------------------------------
+Agent Routing Verification                         FAIL      
+CSV Upload & Ingestion                             PASS      
+Clear All Functionality                            PASS      
+Confidence Scoring                                 PASS      
+File Categorization                                PASS      
+Frontend API Contracts                             PASS      
+Memory System (Follow-up Queries)                  PASS      
+No Stale State After Reset                         FAIL      
+PDF Upload & Ingestion                             PASS      
+Query Decomposition                                FAIL      
+Repository Cleanliness                             FAIL      
+SQL Read-Only Enforcement                          PASS      
+TXT Upload & Ingestion                             PASS      
+XLSX Upload & Ingestion                            PASS      
+------------------------------------------------------------
+TOTAL                                              10/14 PASSED
+
+======================================================================
+OVERALL ASSESSMENT: ❌ NOT PRODUCTION READY
+Failed tests: 4/14
+WARNING: Performance metrics lack verifiable benchmark evidence.
+ACTION REQUIRED: Remove unverified numerical claims from documentation.
+======================================================================
+
+Full audit results saved to: /workspace/audit_results.json
