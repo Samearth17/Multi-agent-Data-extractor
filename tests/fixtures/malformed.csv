@@ -1,0 +1,7 @@
+id,name,value
+1,Test,100
+2,,200
+BadRow
+4,Valid,400
+,Missing ID,500
+5,Extra,600,extra_col

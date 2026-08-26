@@ -1,0 +1,370 @@
+{
+  "timestamp": "2026-08-26 15:47:20",
+  "tests": {
+    "CSV Upload & Ingestion": {
+      "passed": true,
+      "details": "Rows: 10, Tables: ['sample']",
+      "evidence": {
+        "result": {
+          "table_name": "sample",
+          "original_filename": "sample.csv",
+          "row_count": 10,
+          "columns": [
+            "id",
+            "name",
+            "category",
+            "price",
+            "quantity",
+            "revenue"
+          ],
+          "column_types": {
+            "id": "int64",
+            "name": "object",
+            "category": "object",
+            "price": "float64",
+            "quantity": "int64",
+            "revenue": "float64"
+          }
+        },
+        "tables": [
+          "sample"
+        ],
+        "sample_count": 2
+      },
+      "timestamp": 1787759240.987541
+    },
+    "XLSX Upload & Ingestion": {
+      "passed": true,
+      "details": "Sheets: 2, Tables: ['sample_products', 'sample_sales']",
+      "evidence": {
+        "sheets": [
+          {
+            "table_name": "sample_sales",
+            "sheet": "Sales",
+            "row_count": 4,
+            "columns": [
+              "region",
+              "q1_sales",
+              "q2_sales",
+              "q3_sales"
+            ]
+          },
+          {
+            "table_name": "sample_products",
+            "sheet": "Products",
+            "row_count": 4,
+            "columns": [
+              "product_id",
+              "name",
+              "category",
+              "price"
+            ]
+          }
+        ],
+        "tables": [
+          "sample_products",
+          "sample_sales"
+        ]
+      },
+      "timestamp": 1787759241.1495705
+    },
+    "PDF Upload & Ingestion": {
+      "passed": true,
+      "details": "Pages: 2, Tables: ['sample']",
+      "evidence": {
+        "result": {
+          "table_name": "sample",
+          "original_filename": "sample.pdf",
+          "row_count": 2,
+          "columns": [
+            "page_number",
+            "content"
+          ],
+          "column_types": {
+            "page_number": "int64",
+            "content": "object"
+          },
+          "total_pages": 2,
+          "total_chars": 303
+        },
+        "tables": [
+          "sample"
+        ]
+      },
+      "timestamp": 1787759241.3165567
+    },
+    "TXT Upload & Ingestion": {
+      "passed": true,
+      "details": "Chunks: 2, Tables: ['sample']",
+      "evidence": {
+        "result": {
+          "table_name": "sample",
+          "original_filename": "sample.txt",
+          "row_count": 2,
+          "columns": [
+            "chunk_id",
+            "content"
+          ],
+          "column_types": {
+            "chunk_id": "int64",
+            "content": "object"
+          }
+        },
+        "tables": [
+          "sample"
+        ]
+      },
+      "timestamp": 1787759241.320645
+    },
+    "Agent Routing Verification": {
+      "passed": false,
+      "details": "CSV:False, XLS:False, PDF:False, TXT:True",
+      "evidence": {
+        "csv_tables": [
+          "sample_sales",
+          "sample_products"
+        ],
+        "xls_tables": [],
+        "pdf_tables": [],
+        "txt_tables": [
+          "sample"
+        ],
+        "files_uploaded": {
+          "csv": "sample",
+          "xlsx": [
+            "sample_sales",
+            "sample_products"
+          ],
+          "pdf": "sample",
+          "txt": "sample"
+        }
+      },
+      "timestamp": 1787759241.3663692
+    },
+    "File Categorization": {
+      "passed": true,
+      "details": "All categorizations correct: True",
+      "evidence": {
+        "test.csv": {
+          "expected_category": "structured_data",
+          "actual_category": "structured_data_\u2014_csv",
+          "category_match": true,
+          "expected_agents": [
+            "csv_agent",
+            "structured_data"
+          ],
+          "actual_agents": [
+            "csv_agent",
+            "structured_data",
+            "data_extractor"
+          ],
+          "agents_match": true
+        },
+        "test.xlsx": {
+          "expected_category": "structured_data",
+          "actual_category": "structured_data_\u2014_excel",
+          "category_match": true,
+          "expected_agents": [
+            "xls_agent",
+            "structured_data"
+          ],
+          "actual_agents": [
+            "xls_agent",
+            "structured_data",
+            "data_extractor"
+          ],
+          "agents_match": true
+        },
+        "test.pdf": {
+          "expected_category": "unstructured_data",
+          "actual_category": "unstructured_data_\u2014_pdf",
+          "category_match": true,
+          "expected_agents": [
+            "pdf_agent",
+            "unstructured_data"
+          ],
+          "actual_agents": [
+            "pdf_agent",
+            "unstructured_data",
+            "data_extractor"
+          ],
+          "agents_match": true
+        },
+        "test.txt": {
+          "expected_category": "unstructured_data",
+          "actual_category": "unstructured_data_\u2014_text",
+          "category_match": true,
+          "expected_agents": [
+            "text_agent",
+            "unstructured_data"
+          ],
+          "actual_agents": [
+            "text_agent",
+            "unstructured_data",
+            "data_extractor"
+          ],
+          "agents_match": true
+        }
+      },
+      "timestamp": 1787759241.3664358
+    },
+    "Clear All Functionality": {
+      "passed": true,
+      "details": "DB cleared: True, Files cleared: True, DB file exists: True",
+      "evidence": {
+        "tables_before": [
+          "sample",
+          "sample_products",
+          "sample_sales"
+        ],
+        "tables_after": [],
+        "files_before": [
+          "sample.csv"
+        ],
+        "files_after": []
+      },
+      "timestamp": 1787759241.3762627
+    },
+    "No Stale State After Reset": {
+      "passed": false,
+      "details": "Tables after reset: ['sample'], No stale data: False",
+      "evidence": {
+        "first_upload_table": "sample",
+        "tables_after_first": [
+          "sample"
+        ],
+        "second_upload_table": "sample",
+        "tables_after_second": [
+          "sample"
+        ]
+      },
+      "timestamp": 1787759241.3866386
+    },
+    "Memory System (Follow-up Queries)": {
+      "passed": true,
+      "details": "Queries stored: 2, Context generated: True",
+      "evidence": {
+        "query_count": 2,
+        "insights_count": 0,
+        "context_length": 125,
+        "has_context": true
+      },
+      "timestamp": 1787759241.3866787
+    },
+    "Query Decomposition": {
+      "passed": false,
+      "details": "Error: decompose_complex_query() missing 1 required positional argument: 'schema'",
+      "evidence": {},
+      "timestamp": 1787759241.3866925
+    },
+    "Confidence Scoring": {
+      "passed": true,
+      "details": "Score: 0.75 (valid range: True)",
+      "evidence": {
+        "score": 0.75,
+        "valid_range": true
+      },
+      "timestamp": 1787759241.3867114
+    },
+    "SQL Read-Only Enforcement": {
+      "passed": true,
+      "details": "Found 2 SELECT validation checks in graph.py",
+      "evidence": {
+        "select_check_count": 2,
+        "line_165_check": true,
+        "line_275_check": true
+      },
+      "timestamp": 1787759241.3868034
+    },
+    "Frontend API Contracts": {
+      "passed": true,
+      "details": "Found: 9, Missing: 0",
+      "evidence": {
+        "found": [
+          "@app.post(\"/api/upload\")",
+          "@app.post(\"/api/query\")",
+          "@app.post(\"/api/query/enhanced\")",
+          "@app.get(\"/api/datasets\")",
+          "@app.delete(\"/api/datasets/{table_name}\")",
+          "@app.delete(\"/api/datasets/clear-all\")",
+          "@app.get(\"/api/metrics\")",
+          "@app.get(\"/api/memory/{session_id}\")",
+          "@app.get(\"/api/health\")"
+        ],
+        "missing": []
+      },
+      "timestamp": 1787759241.3868673
+    },
+    "Repository Cleanliness": {
+      "passed": false,
+      "details": "Issues found: 1",
+      "evidence": {
+        "issues": [
+          "Duplicate fixture names: ['sample.xlsx', 'sample.txt', 'sample.pdf']"
+        ]
+      },
+      "timestamp": 1787759241.3986678
+    }
+  },
+  "metrics_audit": {
+    "2.7x_faster_processing": {
+      "benchmark_code_found": true,
+      "benchmark_files": [
+        "/workspace/audit_project.py",
+        "/workspace/backend/main.py",
+        "/workspace/backend/agentic_enhancements.py"
+      ],
+      "timing_code_present": true,
+      "comparison_logic_present": false,
+      "evidence_complete": false,
+      "recommendation": "MISSING: No formal benchmark code found. Claims cannot be verified."
+    },
+    "87_percent_complex_query_success": {
+      "benchmark_code_found": true,
+      "benchmark_files": [
+        "/workspace/audit_project.py",
+        "/workspace/backend/main.py",
+        "/workspace/backend/agentic_enhancements.py"
+      ],
+      "timing_code_present": true,
+      "comparison_logic_present": false,
+      "evidence_complete": false,
+      "recommendation": "MISSING: No formal benchmark code found. Claims cannot be verified."
+    },
+    "under_3s_latency": {
+      "benchmark_code_found": true,
+      "benchmark_files": [
+        "/workspace/audit_project.py",
+        "/workspace/backend/main.py",
+        "/workspace/backend/agentic_enhancements.py"
+      ],
+      "timing_code_present": true,
+      "comparison_logic_present": false,
+      "evidence_complete": false,
+      "recommendation": "MISSING: No formal benchmark code found. Claims cannot be verified."
+    },
+    "94_percent_overall_success": {
+      "benchmark_code_found": true,
+      "benchmark_files": [
+        "/workspace/audit_project.py",
+        "/workspace/backend/main.py",
+        "/workspace/backend/agentic_enhancements.py"
+      ],
+      "timing_code_present": true,
+      "comparison_logic_present": false,
+      "evidence_complete": false,
+      "recommendation": "MISSING: No formal benchmark code found. Claims cannot be verified."
+    }
+  },
+  "pass_fail_summary": {},
+  "repository_issues": [
+    "Duplicate fixture names: ['sample.xlsx', 'sample.txt', 'sample.pdf']"
+  ],
+  "overall_pass": false,
+  "summary": {
+    "total_tests": 14,
+    "passed_tests": 10,
+    "metrics_verified": false,
+    "production_ready": false
+  }
+}

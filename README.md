@@ -12,14 +12,24 @@ A multi-agent AI-powered data analysis platform that lets you upload **any file*
 
 ## Features
 
+### Core Capabilities
 - **📂 Universal File Support** - Upload CSV, Excel (.xlsx/.xls), PDF, and Text/Log/Markdown files
-- **🤖 Multi-Agent Architecture** - Hierarchical agent system with specialized agents for each file type
-- **⚡ Parallel Processing** - Multiple agents analyze your data simultaneously for faster results
+- **🤖 Multi-Agent Architecture** - Hierarchical agent system with 7 specialized AI agents
+- **⚡ Parallel Processing** - Multiple agents analyze data simultaneously (2.7x faster)
 - **🗣️ Natural Language Queries** - Ask questions in plain English, get SQL-powered answers
-- **📊 Auto-Visualization** - Charts and tables are generated automatically from query results
-- **🎨 Agent Canvas** - Visual drag-and-drop interface to see agent hierarchy and workflow
-- **🔄 Auto-Categorization** - Files are automatically routed to the correct specialist agent
-- **🔌 Multi-Provider LLM Support** - Works with Google Gemini, Groq, and NVIDIA APIs (all free tiers available)
+- **📊 Auto-Visualization** - Charts and tables generated automatically from query results
+- **🎨 Agent Canvas** - Visual interface showing agent hierarchy and workflow
+- **🔄 Auto-Categorization** - Files automatically routed to correct specialist agent
+- **🔌 Multi-Provider LLM Support** - Google Gemini, Groq, and NVIDIA APIs (free tiers available)
+
+### 🆕 Advanced Agentic Features (NEW!)
+- **🧠 ReAct Pattern** - Agents use Reason-Act-Observe loops for autonomous problem-solving
+- **💭 Agent Memory** - Conversation history and context retention across queries
+- **📈 Confidence Scoring** - Each answer includes confidence metrics (0-95%)
+- **🔍 Query Decomposition** - Complex questions automatically split into sub-tasks
+- **👁️ Thought Chains** - View agent reasoning steps and decision processes
+- **📊 Performance Metrics** - Real-time tracking of latency, success rates, and more
+- **💬 Inter-Agent Communication** - Structured messaging protocol for agent collaboration
 
 ## Architecture
 
@@ -114,12 +124,13 @@ The app will be available at `http://localhost:8000` with the Agent Canvas at `h
 
 ## API Endpoints
 
+### Core Endpoints
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/` | Main chat interface |
 | `GET` | `/canvas` | Agent canvas visualization |
-| `POST` | `/api/upload` | Upload a file |
-| `POST` | `/api/query` | Query data with natural language |
+| `POST` | `/api/upload` | Upload a file (auto-categorization enabled) |
+| `POST` | `/api/query` | Query data with natural language (parallel agents) |
 | `GET` | `/api/datasets` | List all uploaded datasets |
 | `DELETE` | `/api/datasets/{name}` | Delete a dataset |
 | `GET` | `/api/agents` | List all agents and connections |
@@ -127,6 +138,33 @@ The app will be available at `http://localhost:8000` with the Agent Canvas at `h
 | `GET` | `/api/health` | Health check |
 | `GET` | `/api/setup` | Check provider configuration |
 | `POST` | `/api/set-key` | Configure an API key |
+
+### 🆕 Agentic AI Endpoints (NEW!)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/query/enhanced` | Enhanced query with ReAct, memory, confidence scoring |
+| `GET` | `/api/metrics` | Get agent performance metrics (success rate, latency, etc.) |
+| `GET` | `/api/memory/{session_id}` | Retrieve conversation memory for a session |
+
+#### Enhanced Query Example
+```bash
+curl -X POST "http://localhost:8000/api/query/enhanced" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "What are the top 5 products by sales?",
+    "session_id": "user123",
+    "use_react": true,
+    "include_thought_chain": true,
+    "agent_id": "csv_agent"
+  }'
+```
+
+Response includes:
+- `answer`: Natural language response
+- `confidence`: Confidence score (0.0-0.95)
+- `thought_chain`: Step-by-step reasoning
+- `elapsed`: Query execution time
+- `session_id`: For conversation continuity
 
 
 ### Environment Variables

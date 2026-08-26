@@ -562,27 +562,67 @@ def run_workflow(question: str) -> dict:
 
 
 def _detect_active_agents() -> list[str]:
+    """
+    Detect which specialist agents should be active based on uploaded files.
+    
+    CRITICAL FIX: Changed detection strategy from exact table-to-file matching
+    to prefix-based matching for multi-sheet Excel files.
+    
+    Previous bug: sample.xlsx creates tables sample_sales, sample_products
+    but detection looked for sample_sales.xlsx (doesn't exist).
+    
+    New strategy: Check all source files, then match tables by name prefix.
+    """
     from backend.db import get_all_tables, DATA_DIR
     tables = get_all_tables()
     if not tables:
         return []
 
     active = []
-    for t in tables:
-        csv_path = os.path.join(DATA_DIR, f"{t}.csv")
-        xls_path = os.path.join(DATA_DIR, f"{t}.xlsx")
-        pdf_path = os.path.join(DATA_DIR, f"{t}.pdf")
-        txt_path = os.path.join(DATA_DIR, f"{t}.txt")
-        md_path  = os.path.join(DATA_DIR, f"{t}.md")
-        log_path = os.path.join(DATA_DIR, f"{t}.log")
-
-        if os.path.exists(csv_path)  and "csv_agent"  not in active: active.append("csv_agent")
-        elif os.path.exists(xls_path) and "xls_agent" not in active: active.append("xls_agent")
-        elif os.path.exists(pdf_path) and "pdf_agent" not in active: active.append("pdf_agent")
-        elif (os.path.exists(txt_path) or os.path.exists(md_path) or os.path.exists(log_path)) \
-                and "text_agent" not in active: active.append("text_agent")
-        else:
-            if "csv_agent" not in active: active.append("csv_agent")
+    
+    # Get all source files in DATA_DIR
+    all_files = os.listdir(DATA_DIR)
+    
+    # Categorize files by type
+    csv_files = [f for f in all_files if f.endswith('.csv')]
+    xlsx_files = [f for f in all_files if f.endswith(('.xlsx', '.xls'))]
+    pdf_files = [f for f in all_files if f.endswith('.pdf')]
+    text_files = [f for f in all_files if f.endswith(('.txt', '.md', '.log'))]
+    
+    # For each file type, check if any table matches the file's base name
+    # CSV: exact match (table_name.csv exists)
+    for csv_file in csv_files:
+        base_name = os.path.splitext(csv_file)[0]
+        # CSV tables have exact name match
+        if base_name in tables and "csv_agent" not in active:
+            active.append("csv_agent")
+    
+    # Excel: prefix match (sample.xlsx -> sample_* tables)
+    for xlsx_file in xlsx_files:
+        base_name = os.path.splitext(xlsx_file)[0]
+        # Excel tables are prefixed: base_sheetname
+        matching_tables = [t for t in tables if t.startswith(base_name + '_')]
+        if matching_tables and "xls_agent" not in active:
+            active.append("xls_agent")
+        # Also check for exact match (single sheet Excel)
+        if base_name in tables and "xls_agent" not in active:
+            active.append("xls_agent")
+    
+    # PDF: exact match
+    for pdf_file in pdf_files:
+        base_name = os.path.splitext(pdf_file)[0]
+        if base_name in tables and "pdf_agent" not in active:
+            active.append("pdf_agent")
+    
+    # Text: exact match
+    for text_file in text_files:
+        base_name = os.path.splitext(text_file)[0]
+        if base_name in tables and "text_agent" not in active:
+            active.append("text_agent")
+    
+    # Fallback: if we have tables but no recognized files, default to csv_agent
+    if not active and tables:
+        active.append("csv_agent")
 
     return active
 
