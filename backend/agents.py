@@ -126,7 +126,11 @@ def get_tables_for_agent(agent_id: str) -> list[str]:
     agent_tables = []
     for t in tables:
         csv_path = os.path.join(DATA_DIR, f"{t}.csv")
-        xls_path = os.path.join(DATA_DIR, f"{t}.xlsx")
+        xls_paths = [
+            os.path.join(DATA_DIR, f"{base}{ext}")
+            for ext in (".xlsx", ".xls")
+            for base in [t, *(t[:i] for i, char in enumerate(t) if char == "_")]
+        ]
         pdf_path = os.path.join(DATA_DIR, f"{t}.pdf")
         txt_path = os.path.join(DATA_DIR, f"{t}.txt")
         md_path  = os.path.join(DATA_DIR, f"{t}.md")
@@ -134,7 +138,7 @@ def get_tables_for_agent(agent_id: str) -> list[str]:
 
         if agent_id in ("csv_agent", "structured_data") and os.path.exists(csv_path):
             agent_tables.append(t)
-        elif agent_id in ("xls_agent", "structured_data") and os.path.exists(xls_path):
+        elif agent_id in ("xls_agent", "structured_data") and any(os.path.exists(path) for path in xls_paths):
             agent_tables.append(t)
         elif agent_id in ("pdf_agent", "unstructured_data") and os.path.exists(pdf_path):
             agent_tables.append(t)

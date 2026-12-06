@@ -1,12 +1,18 @@
+import io
 import os
 import re
 import shutil
+import tempfile
+import threading
+from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine, inspect, text, event
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "data"))
+DATA_DIR = os.path.abspath(os.environ.get(
+    "EXTRACTOR_DATA_DIR", os.path.join(BASE_DIR, "..", "data")
+))
 os.makedirs(DATA_DIR, exist_ok=True)
 
 DB_PATH = os.path.join(DATA_DIR, "universal.db")
@@ -33,15 +39,7 @@ def csv_filename_to_table(filename: str) -> str:
         name = "uploaded_table"
     elif name[0].isdigit():
         name = "t_" + name
-        
-    # CLEANUP: Remove any old files with the same name but different extensions
-    # to ensure _detect_active_tasks picks the correct agent for the new file.
-    for ext in ['.csv', '.xlsx', '.xls', '.pdf', '.txt', '.log', '.md']:
-        old_file = os.path.join(DATA_DIR, name + ext)
-        if os.path.exists(old_file):
-            try: os.remove(old_file)
-            except: pass
-            
+
     return name
 
 
@@ -57,107 +55,148 @@ def _clean_columns(df: pd.DataFrame) -> pd.DataFrame:
         .str.replace(r"_+", "_", regex=True)
         .str.strip("_")
     )
-    seen = {}
+    used = set()
     new_cols = []
-    for col in df.columns:
-        if col in seen:
-            seen[col] += 1
-            new_cols.append(f"{col}_{seen[col]}")
-        else:
-            seen[col] = 0
-            new_cols.append(col)
+    for index, col in enumerate(df.columns):
+        base = col or f"column_{index + 1}"
+        candidate = base
+        suffix = 1
+        while candidate in used:
+            candidate = f"{base}_{suffix}"
+            suffix += 1
+        used.add(candidate)
+        new_cols.append(candidate)
     df.columns = new_cols
     return df
 
 
+class UploadValidationError(ValueError):
+    """The uploaded bytes cannot be parsed into the requested dataset."""
+
+
+_UPLOAD_LOCK = threading.RLock()
+_SOURCE_EXTENSIONS = ('.csv', '.xlsx', '.xls', '.pdf', '.txt', '.log', '.md')
+
+
+def _store_upload(frames, file_bytes, filename, extension):
+    """Replace tables and their source together, restoring both on ordinary errors.
+
+    SQLite needs an explicit BEGIN so transactional DDL also rolls back a failed
+    multi-sheet replacement. Stage files on the same filesystem for os.replace.
+    This coordinates handled failures, not power loss across SQLite and the FS.
+    """
+    name = csv_filename_to_table(filename)
+    destination = Path(DATA_DIR) / (name + extension)
+    with _UPLOAD_LOCK, tempfile.TemporaryDirectory(prefix=".upload-", dir=DATA_DIR) as staging:
+        staged = Path(staging) / "new"
+        staged.write_bytes(file_bytes)
+        backups = []
+        installed = False
+        with engine.connect() as conn:
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+            try:
+                for table_name, frame in frames:
+                    frame.to_sql(table_name, conn, if_exists="replace", index=False)
+                for ext in _SOURCE_EXTENSIONS:
+                    old = Path(DATA_DIR) / (name + ext)
+                    if old.exists():
+                        backup = Path(staging) / ("old" + ext)
+                        os.replace(old, backup)
+                        backups.append((old, backup))
+                os.replace(staged, destination)
+                installed = True
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                if installed:
+                    destination.unlink(missing_ok=True)
+                for old, backup in reversed(backups):
+                    os.replace(backup, old)
+                raise
+
 
 def upload_csv(file_bytes: bytes, filename: str) -> dict:
     table_name = csv_filename_to_table(filename)
-
-    import io
-    df = pd.read_csv(io.BytesIO(file_bytes))
-    df = _clean_columns(df)
-    row_count = len(df)
-    df.to_sql(table_name, engine, if_exists="replace", index=False)
-    csv_dest = os.path.join(DATA_DIR, f"{table_name}.csv")
-    with open(csv_dest, "wb") as f:
-        f.write(file_bytes)
+    try:
+        # Reject malformed records rather than silently discarding user data.
+        df = _clean_columns(pd.read_csv(io.BytesIO(file_bytes)))
+    except (ValueError, UnicodeError) as exc:
+        raise UploadValidationError("Invalid or empty CSV file.") from exc
+    _store_upload([(table_name, df)], file_bytes, filename, ".csv")
     return {
+        "status": "ok",
         "table_name": table_name,
         "original_filename": filename,
-        "row_count": row_count,
+        "row_count": len(df),
         "columns": df.columns.tolist(),
         "column_types": {col: str(df[col].dtype) for col in df.columns},
     }
 
 
 def upload_excel(file_bytes: bytes, filename: str) -> dict:
-    import io
-    xls = pd.read_excel(io.BytesIO(file_bytes), sheet_name=None, engine="openpyxl")
+    extension = os.path.splitext(filename)[1].lower()
+    reader_engine = "xlrd" if extension == ".xls" else "openpyxl"
+    try:
+        sheets = pd.read_excel(io.BytesIO(file_bytes), sheet_name=None, engine=reader_engine)
+    except Exception as exc:
+        raise UploadValidationError("Invalid Excel workbook.") from exc
+    if not sheets:
+        raise UploadValidationError("The workbook must contain a worksheet.")
+    frames = []
     results = []
     base_name = os.path.splitext(os.path.basename(filename))[0]
-    for sheet_name, df in xls.items():
+    for sheet_name, df in sheets.items():
         safe_name = csv_filename_to_table(f"{base_name}_{sheet_name}")
+        if safe_name in {name for name, _ in frames}:
+            raise UploadValidationError("Worksheet names collide after normalization.")
         df = _clean_columns(df)
-        df.to_sql(safe_name, engine, if_exists="replace", index=False)
+        if not len(df.columns):
+            raise UploadValidationError(f"Worksheet '{sheet_name}' has no columns.")
+        frames.append((safe_name, df))
         results.append({
             "table_name": safe_name,
             "sheet": sheet_name,
             "row_count": len(df),
             "columns": df.columns.tolist(),
         })
-    dest = os.path.join(DATA_DIR, csv_filename_to_table(filename) + ".xlsx")
-    with open(dest, "wb") as f:
-        f.write(file_bytes)
-
-    total_rows = sum(r["row_count"] for r in results)
-    all_cols = []
-    for r in results:
-        all_cols.extend(r["columns"])
-
+    _store_upload(frames, file_bytes, filename, extension)
     return {
-        "table_name": results[0]["table_name"] if results else "unknown",
+        "status": "ok",
+        "table_name": results[0]["table_name"],
         "original_filename": filename,
         "sheets": results,
-        "row_count": total_rows,
-        "columns": list(set(all_cols)),
+        "row_count": sum(r["row_count"] for r in results),
+        "columns": list(dict.fromkeys(c for r in results for c in r["columns"])),
         "column_types": {},
     }
 
 
 def upload_pdf(file_bytes: bytes, filename: str) -> dict:
-    import io
     from PyPDF2 import PdfReader
-    reader = PdfReader(io.BytesIO(file_bytes))
-    pages = []
-    for i, page in enumerate(reader.pages):
-        text = page.extract_text() or ""
-        pages.append({"page_number": i + 1, "content": text.strip()})
-
+    try:
+        reader = PdfReader(io.BytesIO(file_bytes))
+        pages = [{"page_number": i + 1, "content": (page.extract_text() or "").strip()}
+                 for i, page in enumerate(reader.pages)]
+    except Exception as exc:
+        raise UploadValidationError("Invalid or unreadable PDF file.") from exc
     table_name = csv_filename_to_table(filename)
-    df = pd.DataFrame(pages)
-    df.to_sql(table_name, engine, if_exists="replace", index=False)
-    dest = os.path.join(DATA_DIR, table_name + ".pdf")
-    with open(dest, "wb") as f:
-        f.write(file_bytes)
-
-    total_chars = sum(len(p["content"]) for p in pages)
-
+    df = pd.DataFrame(pages, columns=["page_number", "content"])
+    _store_upload([(table_name, df)], file_bytes, filename, ".pdf")
     return {
+        "status": "ok",
         "table_name": table_name,
         "original_filename": filename,
         "row_count": len(pages),
         "columns": ["page_number", "content"],
         "column_types": {"page_number": "int64", "content": "object"},
         "total_pages": len(pages),
-        "total_chars": total_chars,
+        "total_chars": sum(len(p["content"]) for p in pages),
     }
 
 
 def upload_text(file_bytes: bytes, filename: str) -> dict:
-    text = file_bytes.decode("utf-8", errors="replace")
-    lines = [l for l in text.split("\n") if l.strip()]
-
+    text_content = file_bytes.decode("utf-8", errors="replace")
+    lines = [line for line in text_content.split("\n") if line.strip()]
     chunks = []
     chunk = ""
     for line in lines:
@@ -169,17 +208,14 @@ def upload_text(file_bytes: bytes, filename: str) -> dict:
             chunk += line + "\n"
     if chunk.strip():
         chunks.append({"chunk_id": len(chunks) + 1, "content": chunk.strip()})
-
     table_name = csv_filename_to_table(filename)
-    df = pd.DataFrame(chunks)
-    df.to_sql(table_name, engine, if_exists="replace", index=False)
-    # Preserve original extension (.md, .log, .txt) for correct agent detection
-    orig_ext = os.path.splitext(filename)[1].lower() or ".txt"
-    dest = os.path.join(DATA_DIR, table_name + orig_ext)
-    with open(dest, "wb") as f:
-        f.write(file_bytes)
-
+    df = pd.DataFrame(chunks, columns=["chunk_id", "content"])
+    extension = os.path.splitext(filename)[1].lower() or ".txt"
+    if extension not in (".txt", ".log", ".md"):
+        raise UploadValidationError("Unsupported text file extension.")
+    _store_upload([(table_name, df)], file_bytes, filename, extension)
     return {
+        "status": "ok",
         "table_name": table_name,
         "original_filename": filename,
         "row_count": len(chunks),

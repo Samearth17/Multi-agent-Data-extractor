@@ -13,7 +13,7 @@ from backend.db import (
     init_db, get_all_tables, get_table_schema,
     get_sample_data, get_all_schemas, DB_PATH,
     upload_csv, upload_excel, upload_pdf, upload_text,
-    clear_all_data
+    clear_all_data, UploadValidationError
 )
 from backend.graph import run_graph_agent, get_provider_status, reset_agent
 from backend.agents import (
@@ -133,12 +133,12 @@ async def memory_endpoint(session_id: str):
 async def upload_endpoint(file: UploadFile = File(...)):
 
     SUPPORTED = ('.csv', '.xlsx', '.xls', '.pdf', '.txt', '.log', '.md')
-    fname = file.filename.lower()
+    fname = (file.filename or "").lower()
     if not any(fname.endswith(ext) for ext in SUPPORTED):
         raise HTTPException(400, f"Unsupported file type. Supported: {', '.join(SUPPORTED)}")
 
     MAX_SIZE = 50 * 1024 * 1024
-    contents = await file.read()
+    contents = await file.read(MAX_SIZE + 1)
     if len(contents) > MAX_SIZE:
         raise HTTPException(413, "File too large (max 50MB)")
 
@@ -169,8 +169,10 @@ async def upload_endpoint(file: UploadFile = File(...)):
         }
     except HTTPException:
         raise
+    except UploadValidationError as e:
+        raise HTTPException(422, str(e)) from e
     except Exception as e:
-        raise HTTPException(500, f"Failed to process file: {e}")
+        raise HTTPException(500, "Failed to store upload. Please retry.") from e
 
 
 @app.get("/api/datasets")
@@ -187,6 +189,17 @@ async def datasets_endpoint():
             "sample_row": sample[0] if sample else {},
         })
     return {"datasets": result, "count": len(result)}
+
+
+@app.delete("/api/datasets/clear-all")
+async def clear_all_datasets():
+    try:
+        success = clear_all_data()
+        if not success:
+            raise HTTPException(500, "Failed to clear all data")
+        return {"status": "ok", "message": "All datasets and files cleared."}
+    except Exception as e:
+        raise HTTPException(500, f"Error: {str(e)}")
 
 
 @app.delete("/api/datasets/{table_name}")
@@ -228,17 +241,6 @@ async def delete_dataset(table_name: str):
     except Exception as e:
         print(f"Error deleting table '{table_name}': {e}")
         raise HTTPException(500, f"Failed to remove dataset: {str(e)}")
-
-
-@app.delete("/api/datasets/clear-all")
-async def clear_all_datasets():
-    try:
-        success = clear_all_data()
-        if not success:
-            raise HTTPException(500, "Failed to clear all data")
-        return {"status": "ok", "message": "All datasets and files cleared."}
-    except Exception as e:
-        raise HTTPException(500, f"Error: {str(e)}")
 
 
 @app.get("/api/setup")
@@ -379,12 +381,12 @@ async def upload_and_analyze_endpoint(
     import json
     
     SUPPORTED = ('.csv', '.xlsx', '.xls', '.pdf', '.txt', '.log', '.md')
-    fname = file.filename.lower()
+    fname = (file.filename or "").lower()
     if not any(fname.endswith(ext) for ext in SUPPORTED):
         raise HTTPException(400, f"Unsupported file type. Supported: {', '.join(SUPPORTED)}")
 
     MAX_SIZE = 50 * 1024 * 1024
-    contents = await file.read()
+    contents = await file.read(MAX_SIZE + 1)
     if len(contents) > MAX_SIZE:
         raise HTTPException(413, "File too large (max 50MB)")
 
@@ -437,8 +439,10 @@ async def upload_and_analyze_endpoint(
         
     except HTTPException:
         raise
+    except UploadValidationError as e:
+        raise HTTPException(422, str(e)) from e
     except Exception as e:
-        raise HTTPException(500, f"Failed to process file: {e}")
+        raise HTTPException(500, "Failed to store upload. Please retry.") from e
 
 
 class ParallelAnalysisRequest(BaseModel):
@@ -461,11 +465,11 @@ async def parallel_analysis_endpoint(req: ParallelAnalysisRequest):
 @app.post("/api/agent/upload")
 async def agent_upload_endpoint(agent_id: str = "csv_agent", file: UploadFile = File(...)):
     MAX_SIZE = 50 * 1024 * 1024
-    contents = await file.read()
+    contents = await file.read(MAX_SIZE + 1)
     if len(contents) > MAX_SIZE:
         raise HTTPException(413, "File too large")
 
-    fname = file.filename.lower()
+    fname = (file.filename or "").lower()
     try:
         if agent_id in ("csv_agent", "structured_data", "data_extractor") and fname.endswith(".csv"):
             info = upload_csv(contents, file.filename)
@@ -501,8 +505,10 @@ async def agent_upload_endpoint(agent_id: str = "csv_agent", file: UploadFile = 
         }
     except HTTPException:
         raise
+    except UploadValidationError as e:
+        raise HTTPException(422, str(e)) from e
     except Exception as e:
-        raise HTTPException(500, f"Failed to process file: {e}")
+        raise HTTPException(500, "Failed to store upload. Please retry.") from e
 
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 

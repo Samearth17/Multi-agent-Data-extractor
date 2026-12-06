@@ -70,8 +70,8 @@ Each specialist agent has SQL access to the database and uses LLM-powered reason
 
 ```bash
 # Clone the repository
-git clone https://github.com/samearth17/universal-data-extractor.git
-cd universal-data-extractor
+git clone https://github.com/Samearth17/Multi-agent-Data-extractor.git
+cd Multi-agent-Data-extractor
 
 # Create virtual environment
 python -m venv venv
@@ -208,3 +208,30 @@ This project is licensed under the MIT License , see the [LICENSE](LICENSE) file
 ---
 
 Built with FastAPI, LangChain, and multi-agent AI
+
+## Upload reliability and tests
+
+Uploads are validated before replacing stored data. Invalid CSV, Excel and PDF
+content returns HTTP 422. CSV rows with inconsistent field counts are rejected
+rather than silently dropped. Successful ingestion returns `status: "ok"` with
+the dataset schema and row count. `.xls` files use xlrd; `.xlsx` files use openpyxl.
+
+Replacement tables share an explicit SQLite transaction. The source file is
+staged beside the data directory, and previous files are restored when a handled
+write or commit error occurs. Workbook sheets are committed together; colliding
+normalized sheet names are rejected. This coordinates ordinary errors; it is not
+a distributed transaction guaranteeing recovery from a power loss between the
+filesystem and database commits. Re-uploading a workbook replaces its current
+sheet names; sheets omitted from the new workbook are not automatically deleted.
+
+Set `EXTRACTOR_DATA_DIR` before starting the app to choose its data directory.
+Tests use temporary storage and never call an external LLM provider:
+
+```bash
+pip install -r requirements.txt -r requirements-test.txt
+python -m pytest -q
+```
+
+For ingestion tests alone, install `requirements-test.txt` and run
+`python -m pytest -q tests/test_ingestion.py tests/test_upload_recovery.py`.
+GitHub Actions runs the full suite on Python 3.11 and 3.13.
