@@ -157,14 +157,10 @@ class TestMalformedFiles:
     def test_malformed_csv_handling(self):
         """Test that malformed CSV is handled gracefully."""
         fixture_path = os.path.join(FIXTURES_DIR, 'malformed.csv')
-        with open(fixture_path, 'rb') as f:
-            # Should not raise an exception
-            result = upload_csv(f.read(), 'malformed.csv')
-        
-        # Should still create a table even with some bad rows
-        assert 'table_name' in result
-        tables = get_all_tables()
-        assert len(tables) > 0
+        from backend.db import UploadValidationError
+        with open(fixture_path, 'rb') as f, pytest.raises(UploadValidationError):
+            upload_csv(f.read(), 'malformed.csv')
+        assert not get_all_tables()
 
 
 if __name__ == '__main__':
